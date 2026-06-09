@@ -1,0 +1,5 @@
+# pnpm configuration
+
+# Require packages to be at least 7 days old before installation
+# This helps avoid unstable/newly published versions
+minimumReleaseAge=7d

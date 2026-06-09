@@ -1,0 +1,114 @@
+/**
+ * custom.css — Переопределение тем и кастомизация
+ *
+ * Все значения можно менять без пересборки через CSS переменные.
+ * UiStore.setTheme('custom') активирует .theme-custom класс на <html>.
+ */
+
+/* ──────────────────────────────────────────────
+   Custom Theme (активируется классом .theme-custom)
+   ────────────────────────────────────────────── */
+.theme-custom {
+  --primary-color: #6d28d9; /* фиолетовый акцент */
+  --secondary-color: #059669; /* изумрудный */
+  --table-row-hover: #f5f3ff;
+  --filter-panel-bg: #faf5ff;
+  --filter-panel-border: #ede9fe;
+  --badge-bg: #ede9fe;
+  --badge-text: #5b21b6;
+
+  /* Переопределяем HSL переменные shadcn */
+  --primary: 263.4 70% 50.4%;
+  --primary-foreground: 210 40% 98%;
+  --ring: 263.4 70% 50.4%;
+  --accent: 270 50% 96%;
+  --accent-foreground: 263 70% 30%;
+}
+
+/* ──────────────────────────────────────────────
+   Таблица товаров
+   ────────────────────────────────────────────── */
+.product-table {
+  --row-hover-bg: var(--table-row-hover, #f8fafc);
+  --row-selected-bg: #eff6ff;
+  --header-bg: #f8fafc;
+  --border-color: #e2e8f0;
+}
+
+.product-table tbody tr:hover {
+  background-color: var(--row-hover-bg);
+  transition: background-color 0.15s ease;
+}
+
+.product-table th {
+  background-color: var(--header-bg);
+  user-select: none;
+}
+
+.product-table th.sortable:hover {
+  background-color: #f1f5f9;
+  cursor: pointer;
+}
+
+/* ──────────────────────────────────────────────
+   Панель фильтров
+   ────────────────────────────────────────────── */
+.filter-panel {
+  background-color: var(--filter-panel-bg, #ffffff);
+  border-color: var(--filter-panel-border, #e2e8f0);
+  transition: background-color 0.2s ease;
+}
+
+/* ──────────────────────────────────────────────
+   Skeleton loader
+   ────────────────────────────────────────────── */
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+  border-radius: 4px;
+}
+
+.dark .skeleton {
+  background: linear-gradient(90deg, #1e293b 25%, #2d3748 50%, #1e293b 75%);
+  background-size: 200% 100%;
+}
+
+/* ──────────────────────────────────────────────
+   Бейджи категорий
+   ────────────────────────────────────────────── */
+.category-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background-color: var(--badge-bg, #eff6ff);
+  color: var(--badge-text, #1d4ed8);
+}
+
+.category-badge.electronics { background: #eff6ff; color: #1d4ed8; }
+.category-badge.clothing    { background: #fdf4ff; color: #7e22ce; }
+.category-badge.books       { background: #fff7ed; color: #c2410c; }
+.category-badge.home        { background: #f0fdf4; color: #15803d; }
+.category-badge.sports      { background: #fef9c3; color: #a16207; }
+.category-badge.toys        { background: #fce7f3; color: #be185d; }
+.category-badge.automotive  { background: #f1f5f9; color: #475569; }
+.category-badge.health      { background: #ecfdf5; color: #065f46; }
+
+/* ──────────────────────────────────────────────
+   In-stock badge
+   ────────────────────────────────────────────── */
+.stock-badge-in    { background: #dcfce7; color: #15803d; }
+.stock-badge-out   { background: #fee2e2; color: #b91c1c; }
+
+/* ──────────────────────────────────────────────
+   Responsive: скрываем колонки на мобильном
+   ────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .product-table .col-description,
+  .product-table .col-tags {
+    display: none;
+  }
+}
