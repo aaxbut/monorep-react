@@ -23,9 +23,15 @@ Production-ready монорепозиторий на React с MobX, TanStack Que
 
 ```
 my-monorepo/
+├── .github/
+│   ├── workflows/
+│   │   ├── ci.yml              # Основной CI pipeline (lint, test, build)
+│   │   ├── docker-build.yml    # CD: сборка и публикация Docker образа
+│   │   └── quality.yml         # Проверка качества с coverage
+│   └── dependabot.yml          # Автоматические обновления зависимостей
 ├── apps/
 │   └── web/                   # React SPA
-│       └── src/
+│       ├── src/
 │           ├── api/           # TanStack Query хуки + mock API
 │           ├── components/    # UI компоненты
 │           │   ├── ui/        # Radix-based shadcn компоненты
@@ -290,7 +296,112 @@ pnpm clean        # Удалить dist и .turbo кеши
 # Запустить конкретный воркспейс
 pnpm --filter @repo/web dev
 pnpm --filter @repo/web build
+
+## Тесты
+
+В проект добавлен Vitest для юнит-тестирования в `apps/web`.
+
+Запуск тестов для веб-приложения:
+
+```bash
+pnpm --filter @repo/web test
 ```
+
+Запуск всех тестов в монорепозитории (через turbo):
+
+```bash
+pnpm test
+```
+
+---
+
+## 🔄 CI/CD
+
+Проект настроен с GitHub Actions для автоматизации процессов.
+
+### Workflows
+
+#### 1. **CI Pipeline** (`.github/workflows/ci.yml`)
+Запускается на push и PR в `main` и `develop`:
+- ✓ Установка зависимостей
+- ✓ Линтинг кода (`pnpm lint`)
+- ✓ Type checking (`pnpm --filter @repo/web build`)
+- ✓ Запуск тестов (`pnpm test`)
+- ✓ Полная сборка (`pnpm build`)
+- ✓ Security scanning (Trivy для уязвимостей в конфигурации)
+
+#### 2. **Docker Build & Push** (`.github/workflows/docker-build.yml`)
+Автоматически собирает и публикует Docker образ в GitHub Container Registry (ghcr.io):
+- Запускается после успешного CI или при push в `main`
+- Метаданные образа: ветка, commit hash, семантическая версия
+- Использует GitHub Actions cache для ускорения сборки
+- **Требует**: персональный доступ к GHCR (используется встроенный `GITHUB_TOKEN`)
+
+#### 3. **Code Quality** (`.github/workflows/quality.yml`)
+Проверка качества кода с метриками покрытия:
+- Запуск тестов с coverage (`pnpm --filter @repo/web test -- --coverage`)
+- Загрузка метрик в Codecov
+- Интеграция с GitHub Status Checks
+- **Требует** (опционально): Codecov токен для отправки метрик
+
+### Dependabot
+Автоматическое сканирование и обновление зависимостей (`.github/dependabot.yml`):
+- **npm**: еженедельные обновления в понедельник 03:00 UTC
+- **Docker**: еженедельные обновления базовых образов в понедельник 04:00 UTC
+- **GitHub Actions**: ежемесячные обновления actions
+
+Dependabot автоматически создаёт pull requests с обновлениями и уязвимостями.
+
+### 🔐 Настройка Secrets
+
+Некоторые workflows требуют GitHub Secrets. Перейдите в **Settings → Secrets and variables → Actions** вашего репозитория.
+
+#### Обязательные Secrets:
+Нет обязательных — Docker публикуется в GHCR с встроенным `GITHUB_TOKEN`.
+
+#### Опциональные Secrets:
+- **`CODECOV_TOKEN`** (для Code Quality workflow)
+  - Получить на https://codecov.io
+  - Позволяет загружать метрики покрытия в Codecov
+
+#### Переменные окружения (Environment Variables):
+Если нужны переменные для Docker build, добавьте в workflow:
+```yaml
+- name: Build and push
+  env:
+    VITE_FLAGSMITH_ENV_ID: ${{ secrets.FLAGSMITH_ENV_ID }}
+    VITE_USE_MOCK_DATA: false
+```
+
+### Локальное тестирование перед push
+
+Перед пушем в `main`/`develop` проверьте локально:
+
+```bash
+# Запустить все проверки локально (как в CI)
+pnpm lint          # ESLint check
+pnpm test          # Unit tests with Vitest
+pnpm build         # TypeScript + Vite build
+```
+
+Или всё сразу:
+```bash
+pnpm lint && pnpm test && pnpm build && echo "✓ All checks passed"
+```
+
+### Мониторинг workflows
+
+1. Перейдите в **Actions** вкладку вашего репозитория
+2. Смотрите статус каждого workflow
+3. Кликните на failed workflow для детализации ошибки
+4. Используйте **Run workflow** кнопку для ручного запуска
+
+### GitHub Status Checks
+
+Все workflows настроены как Status Checks для PR:
+- ✓ Зелёная галочка = все проверки пройдены
+- ✗ Красный крест = нужно исправить ошибки
+- ⏳ Жёлтая точка = проверка ещё выполняется
 
 ---
 
