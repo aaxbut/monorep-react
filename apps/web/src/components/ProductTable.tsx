@@ -249,13 +249,13 @@ export const ProductTable = observer(() => {
       {/* Pagination */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-1">
         {/* Total count */}
-        <p className="text-sm text-muted-foreground">
+        <span className="text-sm text-muted-foreground">
           {isLoading ? (
             <Skeleton className="h-4 w-32 inline-block" />
           ) : (
             <>Найдено: <span className="font-medium text-foreground">{total}</span> товаров</>
           )}
-        </p>
+        </span>
 
         <div className="flex items-center gap-4">
           {/* Items per page */}

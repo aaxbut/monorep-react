@@ -1,5 +1,5 @@
 import { makeAutoObservable, computed } from 'mobx';
-import type { ProductCategory, ProductFilters } from '@repo/shared-types';
+import type { Product, ProductCategory, ProductFilters } from '@repo/shared-types';
 
 const DEFAULT_FILTERS: ProductFilters = {
   search: '',
@@ -13,7 +13,24 @@ const DEFAULT_FILTERS: ProductFilters = {
   limit: 10,
 };
 
-// ─── URL <-> Filters serialization ─────────────────────────────────────────
+// ─── Validation whitelists ──────────────────────────────────────────────────
+const VALID_CATEGORIES = [
+  'electronics', 'clothing', 'books', 'home',
+  'sports', 'toys', 'automotive', 'health', 'all',
+] as const satisfies ReadonlyArray<ProductCategory | 'all'>;
+
+const VALID_SORT_COLUMNS = [
+  'id', 'name', 'category', 'price', 'inStock', 'rating', 'createdAt',
+] as const satisfies ReadonlyArray<keyof Product>;
+
+const VALID_SORT_ORDERS = ['asc', 'desc'] as const;
+
+const MAX_SEARCH_LENGTH = 200;
+const MAX_PAGE = 10_000;
+const MAX_PRICE = 1_000_000_000;
+const MAX_LIMIT = 100;
+
+// ─── URL <-> Filters serialization ──────────────────────────────────────────
 function filtersToParams(filters: ProductFilters): URLSearchParams {
   const p = new URLSearchParams();
   if (filters.search) p.set('search', filters.search);
@@ -30,15 +47,58 @@ function filtersToParams(filters: ProductFilters): URLSearchParams {
 
 function paramsToFilters(params: URLSearchParams): Partial<ProductFilters> {
   const result: Partial<ProductFilters> = {};
-  if (params.has('search')) result.search = params.get('search')!;
-  if (params.has('category')) result.category = params.get('category') as ProductCategory | 'all';
-  if (params.has('minPrice')) result.minPrice = Number(params.get('minPrice'));
-  if (params.has('maxPrice')) result.maxPrice = Number(params.get('maxPrice'));
-  if (params.has('inStockOnly')) result.inStockOnly = params.get('inStockOnly') === '1';
-  if (params.has('sortBy')) result.sortBy = params.get('sortBy') as keyof ProductFilters;
-  if (params.has('sortOrder')) result.sortOrder = params.get('sortOrder') as 'asc' | 'desc';
-  if (params.has('page')) result.page = Number(params.get('page'));
-  if (params.has('limit')) result.limit = Number(params.get('limit'));
+
+  if (params.has('search')) {
+    result.search = params.get('search')!.slice(0, MAX_SEARCH_LENGTH);
+  }
+
+  const cat = params.get('category');
+  if (cat && (VALID_CATEGORIES as readonly string[]).includes(cat)) {
+    result.category = cat as ProductCategory | 'all';
+  }
+
+  if (params.has('minPrice')) {
+    const minPrice = Number(params.get('minPrice'));
+    if (Number.isFinite(minPrice) && minPrice >= 0 && minPrice <= MAX_PRICE) {
+      result.minPrice = minPrice;
+    }
+  }
+
+  if (params.has('maxPrice')) {
+    const maxPrice = Number(params.get('maxPrice'));
+    if (Number.isFinite(maxPrice) && maxPrice >= 0 && maxPrice <= MAX_PRICE) {
+      result.maxPrice = maxPrice;
+    }
+  }
+
+  if (params.has('inStockOnly')) {
+    result.inStockOnly = params.get('inStockOnly') === '1';
+  }
+
+  const sortBy = params.get('sortBy');
+  if (sortBy && (VALID_SORT_COLUMNS as readonly string[]).includes(sortBy)) {
+    result.sortBy = sortBy as typeof VALID_SORT_COLUMNS[number];
+  }
+
+  const sortOrder = params.get('sortOrder');
+  if (sortOrder && (VALID_SORT_ORDERS as readonly string[]).includes(sortOrder)) {
+    result.sortOrder = sortOrder as 'asc' | 'desc';
+  }
+
+  if (params.has('page')) {
+    const page = Number(params.get('page'));
+    if (Number.isInteger(page) && page > 0 && page <= MAX_PAGE) {
+      result.page = page;
+    }
+  }
+
+  if (params.has('limit')) {
+    const limit = Number(params.get('limit'));
+    if (Number.isInteger(limit) && limit > 0 && limit <= MAX_LIMIT) {
+      result.limit = limit;
+    }
+  }
+
   return result;
 }
 
@@ -48,7 +108,7 @@ export class FiltersStore {
   minPrice: number | null = DEFAULT_FILTERS.minPrice;
   maxPrice: number | null = DEFAULT_FILTERS.maxPrice;
   inStockOnly = DEFAULT_FILTERS.inStockOnly;
-  sortBy: keyof ProductFilters | null = DEFAULT_FILTERS.sortBy;
+  sortBy: keyof Product | null = DEFAULT_FILTERS.sortBy;
   sortOrder: 'asc' | 'desc' = DEFAULT_FILTERS.sortOrder;
   page = DEFAULT_FILTERS.page;
   limit = DEFAULT_FILTERS.limit;
@@ -73,7 +133,7 @@ export class FiltersStore {
       minPrice: this.minPrice,
       maxPrice: this.maxPrice,
       inStockOnly: this.inStockOnly,
-      sortBy: this.sortBy as keyof ProductFilters | null,
+      sortBy: this.sortBy,
       sortOrder: this.sortOrder,
       page: this.page,
       limit: this.limit,
@@ -121,7 +181,7 @@ export class FiltersStore {
     this.syncToUrl();
   }
 
-  setSort(column: keyof ProductFilters | null) {
+  setSort(column: keyof Product | null) {
     if (this.sortBy === column) {
       this.sortOrder = this.sortOrder === 'asc' ? 'desc' : 'asc';
     } else {

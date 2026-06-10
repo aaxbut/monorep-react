@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Product, ProductFilters } from '@repo/shared-types';
 import { fetchProducts, fetchProductById, fetchCategories } from './mockData';
 import { fetchProductsApi, fetchProductByIdApi, fetchCategoriesApi } from './products';
+import { axiosInstance } from '@lib/axiosInstance';
 
 // Switch between mock and real API based on env / feature flag
 function useMock(): boolean {
@@ -64,7 +65,6 @@ export function useDeleteProduct() {
         await new Promise((r) => setTimeout(r, 300));
         return id;
       }
-      const { axiosInstance } = await import('@lib/axiosInstance');
       await axiosInstance.delete(`/products/${id}`);
       return id;
     },
@@ -84,7 +84,6 @@ export function useUpdateProduct() {
         await new Promise((r) => setTimeout(r, 300));
         return product;
       }
-      const { axiosInstance } = await import('@lib/axiosInstance');
       const { data } = await axiosInstance.patch<Product>(`/products/${product.id}`, product);
       return data;
     },

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+const { describe, it, expect, beforeEach, afterEach, vi } = globalThis as any;
 import { FiltersStore } from '../filtersStore';
 
 describe('FiltersStore', () => {
@@ -397,6 +397,186 @@ describe('FiltersStore', () => {
       store.setPage(3);
       const url = replaceStateSpy.mock.calls.at(-1)?.[2] as string;
       expect(url).toContain('page=3');
+    });
+  });
+
+  // ─── URL parameter validation (security) ────────────────────────────────────
+
+  describe('URL parameter validation', () => {
+    // ── category ──────────────────────────────────────────────────────────────
+
+    it('ignores unknown category and falls back to "all"', () => {
+      window.history.pushState({}, '', '/?category=admin');
+      expect(new FiltersStore().category).toBe('all');
+    });
+
+    it('ignores __proto__ prototype-pollution attempt in category', () => {
+      window.history.pushState({}, '', '/?category=__proto__');
+      expect(new FiltersStore().category).toBe('all');
+    });
+
+    it('ignores "constructor" as category', () => {
+      window.history.pushState({}, '', '/?category=constructor');
+      expect(new FiltersStore().category).toBe('all');
+    });
+
+    it('accepts all valid category values', () => {
+      const validCategories = [
+        'electronics', 'clothing', 'books', 'home',
+        'sports', 'toys', 'automotive', 'health', 'all',
+      ] as const;
+      for (const cat of validCategories) {
+        window.history.pushState({}, '', `/?category=${cat}`);
+        expect(new FiltersStore().category).toBe(cat);
+      }
+    });
+
+    // ── sortBy ────────────────────────────────────────────────────────────────
+
+    it('ignores unknown sortBy column', () => {
+      window.history.pushState({}, '', '/?sortBy=password');
+      expect(new FiltersStore().sortBy).toBeNull();
+    });
+
+    it('ignores __proto__ as sortBy', () => {
+      window.history.pushState({}, '', '/?sortBy=__proto__');
+      expect(new FiltersStore().sortBy).toBeNull();
+    });
+
+    it('accepts all valid sortBy columns', () => {
+      const validColumns = ['id', 'name', 'category', 'price', 'inStock', 'rating', 'createdAt'];
+      for (const col of validColumns) {
+        window.history.pushState({}, '', `/?sortBy=${col}`);
+        expect(new FiltersStore().sortBy).toBe(col);
+      }
+    });
+
+    // ── sortOrder ─────────────────────────────────────────────────────────────
+
+    it('ignores invalid sortOrder', () => {
+      window.history.pushState({}, '', '/?sortOrder=DROP_TABLE');
+      expect(new FiltersStore().sortOrder).toBe('asc');
+    });
+
+    it('accepts "asc" and "desc" sortOrder', () => {
+      window.history.pushState({}, '', '/?sortOrder=desc');
+      expect(new FiltersStore().sortOrder).toBe('desc');
+      window.history.pushState({}, '', '/?sortOrder=asc');
+      expect(new FiltersStore().sortOrder).toBe('asc');
+    });
+
+    // ── page ──────────────────────────────────────────────────────────────────
+
+    it('ignores negative page number', () => {
+      window.history.pushState({}, '', '/?page=-5');
+      expect(new FiltersStore().page).toBe(1);
+    });
+
+    it('ignores zero page', () => {
+      window.history.pushState({}, '', '/?page=0');
+      expect(new FiltersStore().page).toBe(1);
+    });
+
+    it('ignores non-numeric page', () => {
+      window.history.pushState({}, '', '/?page=abc');
+      expect(new FiltersStore().page).toBe(1);
+    });
+
+    it('ignores float page', () => {
+      window.history.pushState({}, '', '/?page=2.7');
+      expect(new FiltersStore().page).toBe(1);
+    });
+
+    it('ignores page above maximum threshold', () => {
+      window.history.pushState({}, '', '/?page=99999');
+      expect(new FiltersStore().page).toBe(1);
+    });
+
+    // ── price ─────────────────────────────────────────────────────────────────
+
+    it('ignores negative minPrice', () => {
+      window.history.pushState({}, '', '/?minPrice=-100');
+      expect(new FiltersStore().minPrice).toBeNull();
+    });
+
+    it('ignores NaN minPrice', () => {
+      window.history.pushState({}, '', '/?minPrice=evil');
+      expect(new FiltersStore().minPrice).toBeNull();
+    });
+
+    it('ignores minPrice above maximum threshold', () => {
+      window.history.pushState({}, '', '/?minPrice=9999999999');
+      expect(new FiltersStore().minPrice).toBeNull();
+    });
+
+    it('accepts valid price range', () => {
+      window.history.pushState({}, '', '/?minPrice=100&maxPrice=5000');
+      const store = new FiltersStore();
+      expect(store.minPrice).toBe(100);
+      expect(store.maxPrice).toBe(5000);
+    });
+
+    // ── limit ─────────────────────────────────────────────────────────────────
+
+    it('ignores limit above maximum threshold', () => {
+      window.history.pushState({}, '', '/?limit=999999');
+      expect(new FiltersStore().limit).toBe(10);
+    });
+
+    it('ignores zero limit', () => {
+      window.history.pushState({}, '', '/?limit=0');
+      expect(new FiltersStore().limit).toBe(10);
+    });
+
+    it('ignores negative limit', () => {
+      window.history.pushState({}, '', '/?limit=-5');
+      expect(new FiltersStore().limit).toBe(10);
+    });
+
+    it('accepts standard limit values', () => {
+      for (const n of [5, 10, 20]) {
+        window.history.pushState({}, '', `/?limit=${n}`);
+        expect(new FiltersStore().limit).toBe(n);
+      }
+    });
+
+    // ── search length ─────────────────────────────────────────────────────────
+
+    it('truncates search string above 200 characters', () => {
+      const longSearch = 'a'.repeat(300);
+      window.history.pushState({}, '', `/?search=${longSearch}`);
+      expect(new FiltersStore().search.length).toBe(200);
+    });
+
+    // ── combined attack ───────────────────────────────────────────────────────
+
+    it('rejects all invalid params simultaneously and uses defaults', () => {
+      window.history.pushState(
+        {},
+        '',
+        '/?category=constructor&sortBy=__proto__&sortOrder=INJECT&page=-1&minPrice=NaN&maxPrice=-99&limit=999999',
+      );
+      const store = new FiltersStore();
+      expect(store.category).toBe('all');
+      expect(store.sortBy).toBeNull();
+      expect(store.sortOrder).toBe('asc');
+      expect(store.page).toBe(1);
+      expect(store.minPrice).toBeNull();
+      expect(store.maxPrice).toBeNull();
+      expect(store.limit).toBe(10);
+    });
+
+    it('accepts valid params alongside invalid ones', () => {
+      window.history.pushState(
+        {},
+        '',
+        '/?search=phone&category=INVALID&page=2&sortOrder=BAD',
+      );
+      const store = new FiltersStore();
+      expect(store.search).toBe('phone');    // valid — принят
+      expect(store.page).toBe(2);            // valid — принят
+      expect(store.category).toBe('all');    // invalid — отклонён
+      expect(store.sortOrder).toBe('asc');   // invalid — отклонён
     });
   });
 });
