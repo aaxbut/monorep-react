@@ -40,7 +40,7 @@ ENV VITE_USE_MOCK_DATA=$VITE_USE_MOCK_DATA
 RUN pnpm --filter @repo/web build
 
 # ─── Stage 3: Nginx ───────────────────────────────────────────────────────────
-FROM nginx:1.27-alpine AS runner
+FROM nginx:1.31-alpine AS runner
 
 # Remove default nginx site
 RUN rm -rf /usr/share/nginx/html/*
