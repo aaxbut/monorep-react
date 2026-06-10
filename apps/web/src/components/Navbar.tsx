@@ -35,6 +35,7 @@ export const Navbar = observer(() => {
           {[
             { to: '/', label: 'Главная' },
             { to: '/products', label: 'Товары' },
+            { to: '/facilities', label: 'Объекты' },
           ].map(({ to, label }) => (
             <Link
               key={to}

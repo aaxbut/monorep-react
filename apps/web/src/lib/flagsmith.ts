@@ -3,13 +3,19 @@ import flagsmith from '@flagsmith/flagsmith';
 export type FeatureFlagKey =
   | 'showProductTable'
   | 'enableProductFilters'
-  | 'useMockData';
+  | 'useMockData'
+  | 'enableFacilityFilters'
+  | 'showFacilityTable';
+
 
 // Default flag values — used when Flagsmith is unavailable or env is "mock"
 export const DEFAULT_FLAGS: Record<FeatureFlagKey, boolean> = {
   showProductTable: true,
   enableProductFilters: true,
   useMockData: true,
+  enableFacilityFilters: true,
+  showFacilityTable: true,
+
 };
 
 const ENV_ID = import.meta.env.VITE_FLAGSMITH_ENV_ID as string;

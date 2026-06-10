@@ -8,6 +8,7 @@ import { Toaster } from '@components/Toaster';
 import { ErrorBoundary } from '@components/ErrorBoundary';
 import { HomePage } from '@pages/HomePage';
 import { ProductsPage } from '@pages/ProductsPage';
+import { FacilityPagge } from './pages/FacilityPagge';
 
 function NotFound() {
   return (
@@ -30,6 +31,7 @@ export function App() {
                 <Routes>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/products" element={<ProductsPage />} />
+                  <Route path="/facilities" element={<FacilityPagge />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </ErrorBoundary>

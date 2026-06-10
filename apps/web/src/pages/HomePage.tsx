@@ -29,6 +29,7 @@ const FEATURES = [
 
 export const HomePage = observer(() => {
   const canSeeProducts = useFeatureFlag('showProductTable', true);
+  const canSeeFacilities = useFeatureFlag('showFacilityTable', true);
 
   return (
     <div className="container py-16 space-y-16">
@@ -36,7 +37,7 @@ export const HomePage = observer(() => {
       <section className="text-center space-y-6 max-w-2xl mx-auto">
         <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
           <Zap className="h-3.5 w-3.5" />
-          Production-ready монорепозиторий
+          Monorepos
         </div>
 
         <h1 className="text-4xl sm:text-5xl font-bold tracking-tight leading-tight">
@@ -48,20 +49,34 @@ export const HomePage = observer(() => {
           Демо-приложение с таблицей товаров, фильтрами, feature flags и URL-персистентностью.
           Структура монорепозитория с Turborepo и pnpm workspaces.
         </p>
-
-        {canSeeProducts ? (
-          <Button asChild size="lg" className="gap-2">
-            <Link to="/products">
-              Открыть каталог
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </Button>
-        ) : (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950 dark:border-amber-800 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-            🚩 Флаг <code className="font-mono font-bold">showProductTable</code> выключен —
-            каталог недоступен.
-          </div>
-        )}
+        <div className="flex items-center justify-center gap-4">
+          {canSeeProducts ? (
+            <Button asChild size="lg" className="gap-2">
+              <Link to="/products">
+                Открыть каталог
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          ) : (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950 dark:border-amber-800 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+              🚩 Флаг <code className="font-mono font-bold">showProductTable</code> выключен —
+              каталог недоступен.
+            </div>
+          )}
+          {canSeeFacilities ? (
+            <Button asChild size="lg" className="gap-2">
+              <Link to="/facilities">
+                Открыть объекты
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          ) : (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950 dark:border-amber-800 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
+              🚩 Флаг <code className="font-mono font-bold">showFacilityTable</code> выключен —
+              объекты недоступны.
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Features grid */}
